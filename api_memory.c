@@ -55,22 +55,31 @@ INIT_LV0_REIGSTER(memory_load_init);
 
 static void memory_bss_init()
 {
-    uint32_t len = 0;
+    volatile uint32_t len = 0;
     
     len = (uint32_t)&dtcm_bss_end - (uint32_t)&dtcm_bss_start;
-    memset(&dtcm_bss_start, 0, len);
+    if (len != 0) {
+        memset(&dtcm_bss_start, 0, len);
+    }
     
     len = (uint32_t)&sram1_bss_end - (uint32_t)&sram1_bss_start;
-    memset(&sram1_bss_start, 0, len);
+    if (len != 0) {
+        memset(&sram1_bss_start, 0, len);
+    }
 
     len = (uint32_t)&sram2_bss_end - (uint32_t)&sram2_bss_start;
-    memset(&sram2_bss_start, 0, len);
+    if (len != 0) {
+        memset(&sram2_bss_start, 0, len);
+    }
 
     len = (uint32_t)&sram3_bss_end - (uint32_t)&sram3_bss_start;
-    memset(&sram3_bss_start, 0, len);
+    if (len != 0) {
+        memset(&sram3_bss_start, 0, len);
+    }
 
     len = (uint32_t)&itcm_bss_end - (uint32_t)&itcm_bss_start;
-    memset(&itcm_bss_start, 0, len);
-
+    if (len != 0) {
+        memset(&itcm_bss_start, 0, len);
+    }
 }
 INIT_LV0_REIGSTER(memory_bss_init);

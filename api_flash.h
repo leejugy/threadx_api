@@ -54,6 +54,5 @@ int flash_read(flash_t *flash, uint32_t address, uint8_t *buf, uint32_t buf_size
 int flash_erase(flash_t *flash, uint32_t address);
 int flash_sequential_write(flash_t *flash, uint32_t *address, uint8_t *buf, uint32_t buf_size);
 int flash_sequential_write_end(flash_t *flash);
-int flash_stm32_internal_init(void);
 #endif
 #endif

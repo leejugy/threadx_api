@@ -8,10 +8,6 @@ linked_list_t uart_list = {
 };
 uart_handle_t *console = NULL;
 
-API_SRAM1_SECTION_BSS static char stdout_buf[STDOUT_BUF_SIZE] = {
-    0,
-};
-
 int uart_init(uart_handle_t *handle, uart_operation_t *ops, void *ops_arg)
 {
     if (handle == NULL) {
@@ -59,10 +55,8 @@ int uart_set_console(uart_handle_t *handle)
     }
     /* 콘솔 핸들을 지정 */
     console = handle;
-    /* stdout 버퍼 초기화 */
-    memset(stdout_buf, 0, sizeof(stdout_buf));
-    /* stdout 버퍼 설정, 기본 stdout 버퍼는 dma 사용 불가능, 개행 문자/버퍼 가득찼을 때만 flush */
-    setvbuf(stdout, stdout_buf, _IOLBF, sizeof(stdout_buf));
+    /* stdout 버퍼 설정 */
+    setvbuf(stdout, NULL, _IONBF, 0);
     /* 성공 반환 */ 
     return 1;
 }

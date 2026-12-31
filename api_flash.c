@@ -1,4 +1,5 @@
 #include "api_flash.h"
+#include "api_start.h"
 
 #ifdef API_FLASH
 int flash_init(flash_t *flash, flash_operation_t *ops, void *ops_arg)
@@ -257,19 +258,20 @@ flash_stm32_t flash_stm32 = {
 };
 
 flash_t flash_stm32_internal = {
-    .allign        = API_FLASH_STM32_ALLIGN,
+    .allign        = API_FLASH_STM32_ALLIGN_BUF_SIZE,
     .sector_size   = API_FLASH_STM32_SECTOR_SIZE,
     .sector_remain = 0,
     .w_step        = FLASH_SEQENTAIL_IDLE,
 };
 
-int flash_stm32_internal_init(void)
+static void flash_stm32_internal_init(void)
 {
-    return flash_init(
+    flash_init(
         &flash_stm32_internal,
         &flash_stm32_ops,
         &flash_stm32);
 }
+INIT_LV1_REIGSTER(flash_stm32_internal_init);
 /* FLASH 접근 허용 범위 검사 */
 static int flash_stm32_check_valid(flash_stm32_t *st_fs,
                                    uint32_t address,
@@ -339,9 +341,13 @@ static int flash_stm32_write(void *ops_arg,
     flash_stm32_t *st_fs = ops_arg;
     ULONG actual_flag = 0;
     uint32_t cp_size = buf_size;
+    uint32_t wr_size = 0;
     int ret = 0;
-    /* 소스 데이터의 4바이트 정렬 보장 */
-    uint32_t word_buf[API_FLASH_STM32_ALLIGN / sizeof(uint32_t)];
+    /* 소스 데이터 256비트 */
+    __attribute__((aligned(4))) 
+    uint8_t word_buf[API_FLASH_STM32_ALLIGN] = {
+        0,
+    };
     /* 접근 범위 검사 */
     ret = flash_stm32_check_valid(st_fs, address, buf_size);
     if (ret < 0) {
@@ -356,12 +362,21 @@ static int flash_stm32_write(void *ops_arg,
     /* FLASH Word 단위로 기록 */
     while (buf_size != 0) {
         /* 정렬된 임시 버퍼로 데이터 복사 */
-        memcpy(word_buf, buf, API_FLASH_STM32_ALLIGN);
+        if (buf_size >= API_FLASH_STM32_ALLIGN) {
+            wr_size = API_FLASH_STM32_ALLIGN;
+            memcpy(word_buf, buf, wr_size);
+        } else {
+            wr_size = buf_size;
+            memcpy(word_buf, buf, wr_size);
+            memset(&word_buf[wr_size], 
+                   0xff, 
+                   API_FLASH_STM32_ALLIGN - wr_size);
+        }
         /* 32바이트 FLASH Word 기록 */
         ret = HAL_FLASH_Program_IT(
                     FLASH_TYPEPROGRAM_FLASHWORD,
                     address,
-                    (uint32_t)(uintptr_t)word_buf);
+                    (uint32_t)word_buf);
         if (ret != HAL_OK) {
             ret = -EIO;
             goto out;
@@ -385,9 +400,9 @@ static int flash_stm32_write(void *ops_arg,
             goto out;
         }
         /* 다음 FLASH Word로 이동 */
-        address += API_FLASH_STM32_ALLIGN;
-        buf += API_FLASH_STM32_ALLIGN;
-        buf_size -= API_FLASH_STM32_ALLIGN;
+        address += wr_size;
+        buf += wr_size;
+        buf_size -= wr_size;
     }
 
     ret = cp_size;

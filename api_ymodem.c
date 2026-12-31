@@ -91,6 +91,7 @@ static int ymodem_recv_file_info(ymodem_t *y)
 
 static void ymodem_recv_process(ymodem_t *y)
 {
+    uint32_t rx_size = 0;
     if (y->seq_duplicate) {
         return;
     }
@@ -108,7 +109,12 @@ static void ymodem_recv_process(ymodem_t *y)
 
     case YMODEM_PROC_FILE:
         if (y->rx_file) {
-            y->err = y->rx_file(y, y->rx_buf, y->rx_size);
+            if (y->total_size + y->rx_size > y->file_size) {
+                rx_size = y->file_size - y->total_size;
+            } else {
+                rx_size = y->rx_size;
+            }
+            y->err = y->rx_file(y, y->rx_buf, rx_size);
             if (y->err < 0) {
                 ymodem_recv_cancel(y);
                 break;
